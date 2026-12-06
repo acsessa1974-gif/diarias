@@ -103,6 +103,8 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #toast button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 50%,transparent);min-height:36px}
 .login{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
 .llogo{width:min(80%,320px);height:auto}
+.credit{margin:0;color:#fff;opacity:.85;font-size:13px;text-align:center}
+.foot{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding-block:20px}
 .hd{padding-bottom:0}
 .brand{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;margin-bottom:4px}
 .hd .logo{height:clamp(36px,5vw,52px);width:auto;display:block;padding-right:20px;border-right:2px solid color-mix(in srgb,var(--gink) 50%,transparent)}
@@ -151,6 +153,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <div class="err" id="lE"></div>
     <button class="pri" type="submit" id="lB">Entrar</button>
   </form>
+  <p class="credit">Desenvolvido por Alexandre Sessa<br>© 2026 ACS Som, Luz e Imagem. Todos os direitos reservados.</p>
 </div>
 
 <div class="modal" id="mM" hidden>
@@ -200,6 +203,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <div class="row" style="margin-bottom:14px"><button class="pri" type="button" id="rSave">Salvar regra</button><button type="button" id="rUndo">Descartar</button></div>
   </details>
 </div></main>
+<footer class="band foot"><div class="wrap">© 2026 ACS Som, Luz e Imagem. Todos os direitos reservados. · Desenvolvido por Alexandre Sessa</div></footer>
 </div>
 <div id="report" hidden><div class="rep">
   <div class="noprint row"><button id="repBack">‹ Voltar</button><button class="pri" id="repPrint">Imprimir ou salvar PDF</button></div>
