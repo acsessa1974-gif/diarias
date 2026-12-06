@@ -106,6 +106,10 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .rep{max-width:900px;margin:0 auto;padding:24px 20px 48px}
 .rep button{background:#fff;color:#111;border-color:#ccc}
 .rep button.pri{background:#00a862;color:#fff;border-color:#00a862}
+.per{background:#f3f6f4;border:1px solid #dde3df;border-radius:14px;padding:14px;margin-top:16px;display:grid;gap:12px}
+.pd{display:grid;grid-template-columns:repeat(2,minmax(0,12em));gap:12px}
+.per label{font-size:13px;color:#444}
+.per input{background:#fff;color:#111;border-color:#ccc}
 .rh{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;border-bottom:3px solid #111;padding-bottom:16px;margin:20px 0 8px}
 .rlogo{height:64px;width:auto}
 .rh h1{font-size:30px}
@@ -168,7 +172,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <label for="dia">Valor da diária</label>
     <div class="val"><span>R$</span><input id="dia" type="number" min="0" step="10" inputmode="decimal"></div>
     <div class="hint">Mudar pede a senha master e vale para os próximos trabalhos.</div>
-    <div class="row" style="margin-top:14px"><button id="rep">Relatório da semana</button><button id="copy">Copiar resumo</button><button id="today">Semana atual</button></div>
+    <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button><button id="today">Semana atual</button></div>
   </div>
 </div></section>
 <main class="band"><div class="wrap">
@@ -194,6 +198,10 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 </div>
 <div id="report" hidden><div class="rep">
   <div class="noprint row"><button id="repBack">‹ Voltar</button><button class="pri" id="repPrint">Imprimir ou salvar PDF</button></div>
+  <div class="noprint per">
+    <div class="pd"><div><label for="rFrom">De</label><input type="date" id="rFrom"></div><div><label for="rTo">Até</label><input type="date" id="rTo"></div></div>
+    <div class="row"><button data-p="w0">Esta semana</button><button data-p="w1">Semana passada</button><button data-p="m0">Este mês</button><button data-p="m1">Mês passado</button></div>
+  </div>
   <div id="repBody"></div>
 </div></div>
 <div id="toast"><span id="toastT"></span><button id="toastB">Desfazer</button></div>
@@ -366,22 +374,33 @@ $("rUndo").onclick=()=>{draft=null;$("rUndo").blur();renderRules()};
 $("rSave").onclick=async()=>{if(!draft)return;if(!await askMaster("Salvar a nova regra? Vale para os próximos trabalhos."))return;
   await run(mdb.doc("config/regras").set({diaria:Number(cfg.diaria)||0,pcts:draft.pcts.map(Number),teto:Number(draft.teto)||0}));draft=null;$("rSave").blur();renderRules()};
 
-/* relatório semanal: página branca com a logo, pronta para imprimir ou salvar em PDF */
+/* relatório por período: página branca com a logo, pronta para imprimir ou salvar em PDF */
+const dmy=s=>s.slice(8)+"/"+s.slice(5,7)+"/"+s.slice(0,4);
 function report(){
-  const end=add(wk,6),yr=end.slice(0,4),now=new Date();
-  const rs=free.map(f=>({f,...calc(f.id,wk,end)})).filter(r=>r.n).sort((a,b)=>b.tot-a.tot);
+  let from=$("rFrom").value,to=$("rTo").value;
+  if(!from||!to){$("repBody").innerHTML="<p>Escolha as duas datas do período.</p>";return}
+  if(from>to)[from,to]=[to,from];
+  const now=new Date();
+  const rs=free.map(f=>({f,...calc(f.id,from,to)})).filter(r=>r.n).sort((a,b)=>b.tot-a.tot);
   const tot=rs.reduce((a,r)=>a+r.tot,0),nj=rs.reduce((a,r)=>a+r.n,0);
   const regra=cfg.pcts.map((p,i)=>`${i+1}º${i===cfg.pcts.length-1?" em diante":""} ${p}%`).join(", ");
-  $("repBody").innerHTML=`<header class="rh"><img class="rlogo" src="logo-preta.webp" alt="ACS Som, Luz e Imagem"><div><h1>Relatório de diárias</h1><p>Semana de ${dm(wk)} a ${dm(end)}/${yr}</p></div></header>
+  $("repBody").innerHTML=`<header class="rh"><img class="rlogo" src="logo-preta.webp" alt="ACS Som, Luz e Imagem"><div><h1>Relatório de diárias</h1><p>${from===to?"Dia "+dmy(from):"Período de "+dmy(from)+" a "+dmy(to)}</p></div></header>
   <p class="rmeta">Emitido em ${now.toLocaleDateString("pt-BR")} às ${now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})} por ${esc(who())}</p>
-  <div class="rsum"><div><b>${brl(tot)}</b>total da semana</div><div><b>${rs.length}</b>freelancers</div><div><b>${nj}</b>trabalhos</div></div>
+  <div class="rsum"><div><b>${brl(tot)}</b>total do período</div><div><b>${rs.length}</b>freelancers</div><div><b>${nj}</b>trabalhos</div></div>
   ${rs.length?`<h2>Resumo</h2><div class="scroll"><table><thead><tr><th>Freelancer</th><th>Dias</th><th>Trabalhos</th><th>Total</th></tr></thead><tbody>${rs.map(r=>`<tr><td class="wrap">${esc(r.f.nome)}</td><td>${r.groups.length}</td><td>${r.n}</td><td>${brl(r.tot)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td></td><td>${nj}</td><td>${brl(tot)}</td></tr></tfoot></table></div>
-  <h2>Detalhe por freelancer</h2>${rs.map(r=>`<section class="rfree"><h3><span>${esc(r.f.nome)}</span><span>${brl(r.tot)}</span></h3><div class="scroll"><table><thead><tr><th>Dia</th><th>Trabalho</th><th>%</th><th>Valor</th></tr></thead><tbody>${r.groups.map(g=>g.items.map(it=>`<tr><td>${it.k===0?esc(dl(g.d)):""}</td><td class="wrap">${it.k+1}º · ${esc(it.j.nome)}</td><td>${it.pct}%</td><td>${brl(it.val)}</td></tr>`).join("")+(g.items.length>1?`<tr class="sub"><td></td><td class="wrap">Subtotal do dia</td><td></td><td>${brl(g.sum)}</td></tr>`:"")).join("")}</tbody></table></div></section>`).join("")}`:`<p>Nenhum trabalho lançado nesta semana.</p>`}
+  <h2>Detalhe por freelancer</h2>${rs.map(r=>`<section class="rfree"><h3><span>${esc(r.f.nome)}</span><span>${brl(r.tot)}</span></h3><div class="scroll"><table><thead><tr><th>Dia</th><th>Trabalho</th><th>%</th><th>Valor</th></tr></thead><tbody>${r.groups.map(g=>g.items.map(it=>`<tr><td>${it.k===0?esc(dl(g.d)):""}</td><td class="wrap">${it.k+1}º · ${esc(it.j.nome)}</td><td>${it.pct}%</td><td>${brl(it.val)}</td></tr>`).join("")+(g.items.length>1?`<tr class="sub"><td></td><td class="wrap">Subtotal do dia</td><td></td><td>${brl(g.sum)}</td></tr>`:"")).join("")}</tbody></table></div></section>`).join("")}`:`<p>Nenhum trabalho lançado neste período.</p>`}
   <p class="rfoot">Diária atual: ${brl(cfg.diaria)}. Regra no mesmo dia: ${esc(regra)}, até ${esc(cfg.teto)} diária${Number(cfg.teto)===1?"":"s"} por dia. Trabalhos lançados antes de uma mudança de valor mantêm o valor da época.</p>
   <div class="sign"><div>Responsável</div><div>Data</div></div>`;
-  $("app").hidden=true;$("report").hidden=false;scrollTo(0,0);
 }
-$("rep").onclick=report;
+function openReport(){$("rFrom").value=wk;$("rTo").value=add(wk,6);report();$("app").hidden=true;$("report").hidden=false;scrollTo(0,0)}
+$("rep").onclick=openReport;
+$("rFrom").onchange=report;$("rTo").onchange=report;
+document.querySelector(".per .row").onclick=e=>{const b=e.target.closest("[data-p]");if(!b)return;const p=b.dataset.p,t=pd(today);let f,to;
+  if(p==="w0"){f=mon(today);to=add(f,6)}
+  if(p==="w1"){f=add(mon(today),-7);to=add(f,6)}
+  if(p==="m0"){f=fd(new Date(t.getFullYear(),t.getMonth(),1));to=fd(new Date(t.getFullYear(),t.getMonth()+1,0))}
+  if(p==="m1"){f=fd(new Date(t.getFullYear(),t.getMonth()-1,1));to=fd(new Date(t.getFullYear(),t.getMonth(),0))}
+  $("rFrom").value=f;$("rTo").value=to;report()};
 $("repBack").onclick=()=>{$("report").hidden=true;$("app").hidden=false};
 $("repPrint").onclick=()=>window.print();
 
