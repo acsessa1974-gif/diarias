@@ -10,17 +10,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a pay sheet for a stage-crew company, filled on a phone between jobs
-   IDEA the freelancer's pay envelope: one card per person, each job a line, same-day jobs stacked with their percentage
-   PICTURE the green band with the total and the main daily value, then the cards being filled
+   IDEA the freelancer's weekly pay envelope: one card per person, each job a line, same-day jobs stacked with their percentage; past weeks kept like a ledger
+   PICTURE the green band with the week's total and the week switcher, then the cards being filled
    COLOUR white ground, ink #0b0b10, signal green #00a862 band, mist #eafaf2; night #07130d
    TYPE Space Grotesk 500/700 for names and figures + Inter for text
-   LAYOUT login card centred; then title, green total band with the daily value, add bar, cards in two columns on a laptop, one on a phone */
+   LAYOUT login card centred; then title, green band (total + week + daily value), add bar, cards, history table; phone stacks */
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--mut:light-dark(#56615c,#9bb3a6);--line:light-dark(#dfe7e2,#1d3328);--mist:light-dark(#eafaf2,#0d2318);--g:light-dark(#00a862,#19c07a);--gink:light-dark(#ffffff,#04140b);--red:light-dark(#c62a2a,#ff7a7a)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;line-height:1.05}
 h1{font-size:clamp(30px,5vw,44px);margin:0}
+h2{font-size:24px;margin:0 0 12px}
 .band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;align-items:end}
@@ -31,27 +32,35 @@ button:disabled{opacity:.6;cursor:wait}
 button:focus-visible,input:focus-visible{outline:3px solid color-mix(in srgb,var(--g) 55%,transparent);outline-offset:2px}
 button.pri{background:var(--g);color:var(--gink);border-color:var(--g);font-weight:600}
 button.x{width:40px;min-height:40px;padding:0;color:var(--red);font-size:20px;line-height:1}
+button.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 input{font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
 label{display:block;font-size:14px;font-weight:600}
 .login{min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--g)}
-.login form{width:min(100%,380px);background:var(--bg);border-radius:18px;padding:28px 24px;display:grid;gap:14px}
+.login form,.modal form{width:min(100%,380px);background:var(--bg);color:var(--ink);border-radius:18px;padding:28px 24px;display:grid;gap:14px}
 .login h1{font-size:32px}
-.login p{margin:0;color:var(--mut);font-size:15px}
+.login p,.modal p{margin:0;color:var(--mut);font-size:15px}
 .err{color:var(--red);font-size:15px;min-height:1.5em}
+.modal{position:fixed;inset:0;background:color-mix(in srgb,#000 55%,transparent);display:grid;place-items:center;padding:16px;z-index:20}
+.modal h2{margin:0;font-size:24px}
 .hero{background:var(--g);color:var(--gink)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+.wk{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.wk span{font-weight:600;font-size:17px;white-space:nowrap}
+.hero button{background:transparent;color:var(--gink);border-color:color-mix(in srgb,var(--gink) 60%,transparent)}
+.hero button.ico{width:44px;padding:0;font-size:22px}
 .big{font-size:clamp(48px,9vw,88px);font-weight:700;white-space:nowrap}
 .hero p{margin:6px 0 0;font-size:17px}
 .val{display:flex;align-items:center;gap:8px;margin-top:6px}
 .val span{font:700 28px/1 "Space Grotesk",sans-serif}
 .val input{font:700 28px/1 "Space Grotesk",sans-serif;max-width:6em;background:color-mix(in srgb,var(--gink) 14%,transparent);color:var(--gink);border-color:color-mix(in srgb,var(--gink) 55%,transparent)}
+.hint{font-size:13px;opacity:.9;margin-top:4px}
 .stats{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:14px;font-size:15px}
 .stats b{font:700 22px/1 "Space Grotesk",sans-serif;margin-right:4px}
-.hero .row button{background:transparent;color:var(--gink);border-color:color-mix(in srgb,var(--gink) 60%,transparent)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .addp{display:flex;gap:8px;max-width:620px;margin-bottom:20px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px;align-items:start}
 .card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.card.idle .ch{background:var(--bg)}
 .ch{display:flex;align-items:center;gap:10px;padding:12px 12px 12px 16px;background:var(--mist);border-bottom:1px solid var(--line)}
 .ch input{font:700 22px/1.1 "Space Grotesk",sans-serif;border-color:transparent;background:transparent;padding:4px 6px;min-height:40px}
 .ch input:hover{border-color:var(--line)}
@@ -69,6 +78,14 @@ label{display:block;font-size:14px;font-weight:600}
 .addj label{font-size:13px;color:var(--mut)}
 .empty{border:2px dashed var(--line);border-radius:16px;padding:32px 20px;text-align:center;color:var(--mut)}
 .none{padding:10px 16px;color:var(--mut);font-size:14px;border-bottom:1px solid var(--line)}
+.sec{margin-top:36px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tr.cur td{background:var(--mist);font-weight:600}
+td button{min-height:36px;padding:0 12px;font-size:14px}
 details{margin-top:28px;border:1px solid var(--line);border-radius:14px;padding:4px 16px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10em),1fr));gap:12px;margin:8px 0 12px}
@@ -77,13 +94,11 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .ex div{background:var(--mist);border-radius:10px;padding:8px 10px;font-size:14px}
 .ex b{display:block;font:700 20px/1.2 "Space Grotesk",sans-serif}
 .note{color:var(--mut);font-size:14px}
-.danger{margin-top:28px}
-button.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transparent)}
-#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:9;max-width:calc(100% - 32px)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:12px;display:none;align-items:center;gap:12px;z-index:30;max-width:calc(100% - 32px)}
 #toast button{background:transparent;color:var(--bg);border-color:color-mix(in srgb,var(--bg) 50%,transparent);min-height:36px}
 [hidden]{display:none!important}
 @media(max-width:700px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){.job{grid-template-columns:2em minmax(0,1fr) auto 40px}.job .pc{display:none}.addj{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addj button{grid-column:1/-1}.addp{flex-wrap:wrap}.addp button{flex:1}}
+@media(max-width:520px){.job{grid-template-columns:2em minmax(0,1fr) auto 40px}.job .pc{display:none}.addj{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addj button{grid-column:1/-1}.addp{flex-wrap:wrap}.addp button{flex:1}th,td{padding:8px 5px;font-size:14px}}
 </style>
 </head>
 <body>
@@ -98,34 +113,52 @@ button.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transp
   </form>
 </div>
 
+<div class="modal" id="mM" hidden>
+  <form id="fM">
+    <h2>Senha master</h2>
+    <p id="mT"></p>
+    <div><label for="mP">Senha master</label><input id="mP" type="password" autocomplete="off" required></div>
+    <div class="err" id="mE"></div>
+    <div class="row"><button class="pri" type="submit" id="mB">Confirmar</button><button type="button" id="mC">Cancelar</button></div>
+  </form>
+</div>
+
 <div id="app" hidden>
 <header class="band" style="padding-bottom:16px"><div class="wrap top">
   <div><h1>Diárias dos freelancers</h1><div id="st">Conectando…</div></div>
   <div class="row"><span class="who" id="who"></span><button id="out">Sair</button></div>
 </div></header>
 <section class="band hero"><div class="wrap">
-  <div><div class="big" id="tot">R$ 0</div><p>total a pagar</p>
+  <div>
+    <div class="wk"><button class="ico" id="prev" aria-label="Semana anterior">‹</button><span id="wkl"></span><button class="ico" id="next" aria-label="Próxima semana">›</button></div>
+    <div class="big" id="tot">R$ 0</div><p>total a pagar nesta semana</p>
     <div class="stats"><span><b id="sP">0</b>freelancers</span><span><b id="sJ">0</b>trabalhos</span></div></div>
   <div>
     <label for="dia">Valor da diária</label>
     <div class="val"><span>R$</span><input id="dia" type="number" min="0" step="10" inputmode="decimal"></div>
-    <div class="row" style="margin-top:14px"><button id="copy">Copiar resumo</button></div>
+    <div class="hint">Mudar pede a senha master e vale para os próximos trabalhos.</div>
+    <div class="row" style="margin-top:14px"><button id="copy">Copiar resumo</button><button id="today">Semana atual</button></div>
   </div>
 </div></section>
 <main class="band"><div class="wrap">
   <form class="addp" id="fP"><input id="pN" placeholder="Nome do freelancer" aria-label="Nome do freelancer" autocomplete="off"><button class="pri" type="submit">+ Freelancer</button></form>
   <div class="cards" id="cards"></div>
 
-  <details>
+  <section class="sec">
+    <h2>Histórico de semanas</h2>
+    <div class="scroll"><table id="hist"></table></div>
+    <p class="note">Toque em "Ver" para abrir a semana. Apagar uma semana pede a senha master.</p>
+  </section>
+
+  <details id="rules">
     <summary>Regra dos trabalhos no mesmo dia</summary>
     <div class="grid" id="pcts"></div>
     <div class="row"><button type="button" id="pAdd">+ Faixa</button><button type="button" id="pRem">− Faixa</button></div>
     <div class="grid"><div><label for="teto">Teto por dia (em diárias)</label><input id="teto" type="number" min="0" step="0.5"></div></div>
-    <p class="note">Do último trabalho da lista em diante vale o último percentual. O dia nunca passa do teto.</p>
+    <p class="note">Do último trabalho da lista em diante vale o último percentual. O dia nunca passa do teto. A regra nova vale para os próximos trabalhos.</p>
     <div class="ex" id="ex"></div>
+    <div class="row" style="margin-bottom:14px"><button class="pri" type="button" id="rSave">Salvar regra</button><button type="button" id="rUndo">Descartar</button></div>
   </details>
-
-  <div class="danger row"><button class="red" id="clear">Começar do zero</button><span id="clearAsk" hidden class="row">Apagar todos os freelancers e trabalhos? <button class="red" id="clearYes">Sim, apagar</button><button id="clearNo">Não</button></span></div>
 </div></main>
 </div>
 <div id="toast"><span id="toastT"></span><button id="toastB">Desfazer</button></div>
@@ -137,36 +170,42 @@ button.red{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,transp
 {
 /* Configuração do projeto Firebase (não é senha: a proteção vem do login e das regras do Firestore) */
 const firebaseConfig={apiKey:"AIzaSyCbCUaI0xDpMob_Cx89zfxv0uLAik3L8l0",authDomain:"diarias-freelancers.firebaseapp.com",projectId:"diarias-freelancers",storageBucket:"diarias-freelancers.firebasestorage.app",messagingSenderId:"358763241815",appId:"1:358763241815:web:242c88856d476ddb741e12"};
-const DOMINIO="@diarias.app";
+const DOMINIO="@diarias.app",MASTER="master"+DOMINIO;
 
 const $=id=>document.getElementById(id);
 if(!window.firebase){$("lE").textContent="Não foi possível carregar. Verifique a internet e recarregue a página.";}
 else{
 firebase.initializeApp(firebaseConfig);
-const auth=firebase.auth(),db=firebase.firestore(),FV=firebase.firestore.FieldValue;
-const COL=db.collection("freelancers"),CFG=db.doc("config/regras");
+const auth=firebase.auth(),db=firebase.firestore();
+const mApp=firebase.initializeApp(firebaseConfig,"master"),mAuth=mApp.auth(),mdb=mApp.firestore();
+const DEF={diaria:160,pcts:[100,50,50,0],teto:2};
 
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const brl=n=>"R$ "+(Math.round(n*100)/100).toLocaleString("pt-BR",{maximumFractionDigits:2});
 const pd=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
 const fd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-const dl=s=>s?DIAS[pd(s).getDay()]+", "+s.slice(8)+"/"+s.slice(5,7):"Sem data";
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const add=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return fd(d)};
+const mon=s=>add(s,-((pd(s).getDay()+6)%7));
+const dm=s=>s.slice(8)+"/"+s.slice(5,7);
+const dl=s=>DIAS[pd(s).getDay()]+", "+dm(s);
 const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9._-]/g,"");
+const today=fd(new Date());
 
-let free=[],cfg={diaria:160,pcts:[100,50,50,0],teto:2},lastDate=fd(new Date()),unsub=[],undoFn=null,diaT=null;
+let free=[],jobs=[],cfg={...DEF},draft=null,wk=mon(today),lastDate=today,unsub=[],undoFn=null,masterUntil=0,masterT=null;
 const who=()=>auth.currentUser?auth.currentUser.email.split("@")[0]:"";
 
-/* regra: cada trabalho do mesmo dia vale um percentual, somando até o teto */
-const pctAt=i=>{const p=cfg.pcts||[];return p.length?Number(i<p.length?p[i]:p[p.length-1])||0:0};
-function steps(n){const cap=(Number(cfg.teto)||0)*100,out=[];let cum=0;for(let i=0;i<n;i++){const b=Math.min(cum,cap);cum+=pctAt(i);out.push(Math.min(cum,cap)-b)}return out}
-const dia=()=>Number(cfg.diaria)||0;
-function calc(f){
-  const jobs=f.jobs||[],days=[...new Set(jobs.map(j=>j.data))].sort();
-  const groups=days.map(d=>{const js=jobs.filter(j=>j.data===d).sort((a,b)=>(a.em||0)-(b.em||0)),st=steps(js.length);
-    return {d,items:js.map((j,k)=>({j,k,pct:st[k],val:dia()*st[k]/100})),sum:st.reduce((a,b)=>a+b,0)*dia()/100}});
-  return {groups,tot:groups.reduce((a,g)=>a+g.sum,0)};
+/* regra: cada trabalho do mesmo dia vale um percentual, somando até o teto.
+   Cada trabalho guarda a diária e a regra do dia em que foi lançado. */
+function steps(n,pcts,teto){const cap=(Number(teto)||0)*100,out=[];let cum=0;
+  for(let i=0;i<n;i++){const b=Math.min(cum,cap);cum+=pcts.length?Number(i<pcts.length?pcts[i]:pcts[pcts.length-1])||0:0;out.push(Math.min(cum,cap)-b)}return out}
+function dayCalc(js){const r=js[0]||{},rate=Number(r.diaria??cfg.diaria)||0,st=steps(js.length,r.pcts||cfg.pcts,r.teto??cfg.teto);
+  return {items:js.map((j,k)=>({j,k,pct:st[k],val:rate*st[k]/100})),sum:st.reduce((a,b)=>a+b,0)*rate/100}}
+const sortJ=(a,b)=>(a.em||0)-(b.em||0);
+function calc(fid,from,to){
+  const js=jobs.filter(j=>j.freelancerId===fid&&j.data>=from&&j.data<=to),days=[...new Set(js.map(j=>j.data))].sort();
+  const groups=days.map(d=>({d,...dayCalc(js.filter(j=>j.data===d).sort(sortJ))}));
+  return {groups,n:js.length,tot:groups.reduce((a,g)=>a+g.sum,0)};
 }
 
 /* desenhar, guardando o que está sendo digitado */
@@ -174,74 +213,127 @@ function render(){
   const keep={},act=document.activeElement,ak=act&&act.dataset?act.dataset.keep:null;
   document.querySelectorAll("#cards [data-keep]").forEach(i=>{if(i.name||i===act)keep[i.dataset.keep]=i.value});
   const sel=act&&ak&&act.selectionStart!=null?[act.selectionStart,act.selectionEnd]:null;
-  const C=free.map(f=>({f,...calc(f)}));
-  $("tot").textContent=brl(C.reduce((a,c)=>a+c.tot,0));
-  $("sP").textContent=free.length;$("sJ").textContent=free.reduce((a,f)=>a+(f.jobs||[]).length,0);
+  const end=add(wk,6);
+  $("wkl").textContent=dm(wk)+" a "+dm(end);
+  const C=free.map(f=>({f,...calc(f.id,wk,end)})).sort((a,b)=>(b.n>0)-(a.n>0));
+  const act2=C.filter(c=>c.n);
+  $("tot").textContent=brl(act2.reduce((a,c)=>a+c.tot,0));
+  $("sP").textContent=act2.length;$("sJ").textContent=act2.reduce((a,c)=>a+c.n,0);
   if(document.activeElement!==$("dia"))$("dia").value=cfg.diaria;
-  $("cards").innerHTML=C.length?C.map(c=>{const id=esc(c.f.id);return `<article class="card" data-f="${id}">
+  if(!lastDate||lastDate<wk||lastDate>end)lastDate=today>=wk&&today<=end?today:wk;
+  $("cards").innerHTML=C.length?C.map(c=>{const id=esc(c.f.id);return `<article class="card${c.n?"":" idle"}" data-f="${id}">
     <div class="ch"><input data-k="nome" data-keep="nm-${id}" value="${esc(c.f.nome)}" aria-label="Nome do freelancer"><span class="tot">${brl(c.tot)}</span><button class="x" data-a="delF" aria-label="Excluir ${esc(c.f.nome)}">×</button></div>
-    ${c.groups.length?c.groups.map(g=>`<div class="day"><div class="dh"><span>${esc(dl(g.d))} · ${g.items.length} trabalho${g.items.length>1?"s":""}</span><b>${brl(g.sum)}</b></div>`+g.items.map(it=>`<div class="job" data-j="${esc(it.j.id)}"><span class="o">${it.k+1}º</span><input data-k="jn" data-keep="jn-${esc(it.j.id)}" value="${esc(it.j.nome)}" aria-label="Nome do trabalho"><span class="pc">${it.pct}%</span><span class="v${it.val?"":" zero"}">${brl(it.val)}</span><button class="x" data-a="delJ" aria-label="Excluir trabalho">×</button></div>`).join("")+`</div>`).join(""):`<div class="none">Nenhum trabalho ainda.</div>`}
-    <form class="addj" data-a="addJ"><div><label>Dia</label><input type="date" name="d" data-keep="d-${id}" value="${esc(lastDate)}" required></div><div><label>Trabalho</label><input name="n" data-keep="n-${id}" placeholder="Nome do evento" required autocomplete="off"></div><button class="pri" type="submit">+ Trabalho</button></form>
+    ${c.groups.length?c.groups.map(g=>`<div class="day"><div class="dh"><span>${esc(dl(g.d))} · ${g.items.length} trabalho${g.items.length>1?"s":""}</span><b>${brl(g.sum)}</b></div>`+g.items.map(it=>`<div class="job" data-j="${esc(it.j.id)}"><span class="o">${it.k+1}º</span><input data-k="jn" data-keep="jn-${esc(it.j.id)}" value="${esc(it.j.nome)}" aria-label="Nome do trabalho"><span class="pc">${it.pct}%</span><span class="v${it.val?"":" zero"}">${brl(it.val)}</span><button class="x" data-a="delJ" aria-label="Excluir trabalho">×</button></div>`).join("")+`</div>`).join(""):`<div class="none">Nenhum trabalho nesta semana.</div>`}
+    <form class="addj" data-a="addJ"><div><label>Dia</label><input type="date" name="d" data-keep="d-${id}" value="${esc(lastDate)}" min="${wk}" max="${end}" required></div><div><label>Trabalho</label><input name="n" data-keep="n-${id}" placeholder="Nome do evento" required autocomplete="off"></div><button class="pri" type="submit">+ Trabalho</button></form>
   </article>`}).join(""):`<div class="empty">Nenhum freelancer ainda. Digite um nome acima e toque em <b>+ Freelancer</b>.</div>`;
-  document.querySelectorAll("#cards [data-keep]").forEach(i=>{const k=i.dataset.keep;if(k in keep&&(i.name||k===ak))i.value=keep[k]});
+  document.querySelectorAll("#cards [data-keep]").forEach(i=>{const k=i.dataset.keep;if(k in keep&&(i.name||k===ak)&&!(i.name==="d"&&(keep[k]<wk||keep[k]>end)))i.value=keep[k]});
   if(ak){const n=document.querySelector(`#cards [data-keep="${CSS.escape(ak)}"]`);if(n){n.focus();if(sel)try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
-  if(!$("pcts").contains(document.activeElement))$("pcts").innerHTML=(cfg.pcts||[]).map((v,i)=>`<div><label for="p${i}">${i+1}º trabalho${i===cfg.pcts.length-1?" em diante":""} (%)</label><input id="p${i}" data-p="${i}" type="number" min="0" step="5" value="${esc(v)}"></div>`).join("");
-  if(document.activeElement!==$("teto"))$("teto").value=cfg.teto;
-  $("ex").innerHTML=[1,2,3,4].map(n=>{const p=steps(n).reduce((a,b)=>a+b,0);return `<div>${n} trabalho${n>1?"s":""} no dia<b>${brl(dia()*p/100)}</b>${p}% da diária</div>`}).join("");
+  renderHist();renderRules();
+}
+function renderHist(){
+  const ws=[...new Set(jobs.map(j=>mon(j.data)))].sort().reverse();
+  $("hist").innerHTML="<thead><tr><th>Semana</th><th>Freelancers</th><th>Trabalhos</th><th>Total</th><th></th></tr></thead><tbody>"+(ws.length?ws.map(w=>{const e=add(w,6),rs=free.map(f=>calc(f.id,w,e)).filter(r=>r.n),n=jobs.filter(j=>j.data>=w&&j.data<=e).length;
+    return `<tr class="${w===wk?"cur":""}"><td>${dm(w)} a ${dm(e)}</td><td>${rs.length}</td><td>${n}</td><td>${brl(rs.reduce((a,r)=>a+r.tot,0))}</td><td><div class="row" style="justify-content:flex-end"><button data-go="${w}">Ver</button><button class="red" data-delw="${w}">Apagar</button></div></td></tr>`}).join(""):`<tr><td colspan="5">Ainda não há semanas com trabalhos.</td></tr>`)+"</tbody>";
+}
+function renderRules(){
+  const r=draft||cfg;
+  const ae=document.activeElement;
+  if(!(ae&&ae.tagName==="INPUT"&&$("rules").contains(ae))){
+    $("pcts").innerHTML=r.pcts.map((v,i)=>`<div><label for="p${i}">${i+1}º trabalho${i===r.pcts.length-1?" em diante":""} (%)</label><input id="p${i}" data-p="${i}" type="number" min="0" step="5" value="${esc(v)}"></div>`).join("");
+    $("teto").value=r.teto}
+  $("ex").innerHTML=[1,2,3,4].map(n=>{const p=steps(n,r.pcts,r.teto).reduce((a,b)=>a+b,0);return `<div>${n} trabalho${n>1?"s":""} no dia<b>${brl((Number(cfg.diaria)||0)*p/100)}</b>${p}% da diária</div>`}).join("");
+  $("rSave").disabled=!draft;$("rUndo").disabled=!draft;
 }
 
-/* avisos e desfazer */
+/* avisos, erros e desfazer */
 function toast(t,u){$("toastT").textContent=t;undoFn=u||null;$("toastB").hidden=!u;$("toast").style.display="flex";clearTimeout(toast.t);toast.t=setTimeout(()=>{$("toast").style.display="none";undoFn=null},7000)}
 $("toastB").onclick=()=>{const u=undoFn;undoFn=null;$("toast").style.display="none";if(u)run(u())};
-const run=p=>Promise.resolve(p).catch(e=>{console.error(e);toast(e&&e.code==="permission-denied"?"Sem permissão. Entre de novo.":"Não consegui salvar. Verifique a internet.")});
+const run=p=>Promise.resolve(p).catch(e=>{console.error(e);toast(e&&e.code==="permission-denied"?"Sem permissão para isso.":"Não consegui salvar. Verifique a internet.")});
+
+/* senha master: entra numa sessão separada, só na memória, por 5 minutos */
+function askMaster(text){
+  if(mAuth.currentUser&&Date.now()<masterUntil)return Promise.resolve(true);
+  return new Promise(res=>{
+    $("mT").textContent=text;$("mE").textContent="";$("mP").value="";$("mM").hidden=false;$("mP").focus();
+    const done=ok=>{$("mM").hidden=true;$("fM").onsubmit=null;$("mC").onclick=null;res(ok)};
+    $("mC").onclick=()=>done(false);
+    $("fM").onsubmit=async e=>{e.preventDefault();$("mB").disabled=true;$("mE").textContent="";
+      try{await mAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);await mAuth.signInWithEmailAndPassword(MASTER,$("mP").value);
+        masterUntil=Date.now()+300000;clearTimeout(masterT);masterT=setTimeout(()=>mAuth.signOut(),300000);done(true)}
+      catch(err){const c=err&&err.code||"";$("mE").textContent=c.includes("too-many")?"Muitas tentativas. Espere alguns minutos.":c.includes("network")?"Sem internet.":"Senha master errada."}
+      $("mB").disabled=false};
+  });
+}
 
 /* login */
 $("fL").onsubmit=async e=>{e.preventDefault();$("lE").textContent="";$("lB").disabled=true;
   try{await auth.signInWithEmailAndPassword(slug($("lU").value)+DOMINIO,$("lP").value);$("lP").value=""}
   catch(err){const c=err&&err.code||"";$("lE").textContent=c.includes("too-many")?"Muitas tentativas. Espere alguns minutos.":c.includes("network")?"Sem internet.":"Usuário ou PIN errado."}
   $("lB").disabled=false};
-$("out").onclick=()=>auth.signOut();
+$("out").onclick=()=>{mAuth.signOut();auth.signOut()};
 auth.onAuthStateChanged(u=>{
   unsub.forEach(f=>f());unsub=[];
   $("login").hidden=!!u;$("app").hidden=!u;
-  if(!u){free=[];return}
+  if(!u){free=[];jobs=[];return}
   $("who").textContent="Entrou como "+who();
-  unsub.push(COL.orderBy("criadoEm").onSnapshot(s=>{free=s.docs.map(d=>({id:d.id,...d.data()}));render();$("st").textContent=s.metadata.hasPendingWrites?"Salvando…":"Salvo · atualiza sozinho para todos"},e=>{$("st").textContent="Sem acesso aos dados: "+(e.code||e.message)}));
-  unsub.push(CFG.onSnapshot(d=>{if(d.exists)cfg={...cfg,...d.data()};render()},()=>{}));
+  const stErr=e=>{$("st").textContent="Sem acesso aos dados: "+(e.code||e.message)};
+  unsub.push(db.collection("freelancers").orderBy("criadoEm").onSnapshot(s=>{free=s.docs.map(d=>({id:d.id,...d.data()}));render()},stErr));
+  unsub.push(db.collection("trabalhos").onSnapshot(s=>{jobs=s.docs.map(d=>({id:d.id,...d.data()}));render();$("st").textContent=s.metadata.hasPendingWrites?"Salvando…":"Salvo · atualiza sozinho para todos"},stErr));
+  unsub.push(db.doc("config/regras").onSnapshot(d=>{cfg={...DEF,...(d.exists?d.data():{})};render()},()=>{}));
   render();
 });
 
+/* semanas */
+$("prev").onclick=()=>{wk=add(wk,-7);render()};
+$("next").onclick=()=>{wk=add(wk,7);render()};
+$("today").onclick=()=>{wk=mon(today);render()};
+$("hist").onclick=async e=>{
+  const go=e.target.closest("[data-go]"),dw=e.target.closest("[data-delw]");
+  if(go){wk=go.dataset.go;render();scrollTo({top:0,behavior:"smooth"})}
+  if(dw){const w=dw.dataset.delw,e2=add(w,6),list=jobs.filter(j=>j.data>=w&&j.data<=e2);
+    if(!await askMaster(`Apagar a semana de ${dm(w)} a ${dm(e2)} (${list.length} trabalhos)? Isso tira a semana do histórico.`))return;
+    const b=mdb.batch();list.forEach(j=>b.delete(mdb.collection("trabalhos").doc(j.id)));run(b.commit());
+    toast("Semana apagada",()=>{const b2=db.batch();list.forEach(({id,...d})=>b2.set(db.collection("trabalhos").doc(id),d));return b2.commit()})}
+};
+
 /* ações */
 $("fP").onsubmit=e=>{e.preventDefault();const n=$("pN").value.trim();if(!n)return;$("pN").value="";
-  run(COL.add({nome:n,jobs:[],criadoEm:Date.now(),por:who()}))};
+  run(db.collection("freelancers").add({nome:n,criadoEm:Date.now(),por:who()}))};
 $("cards").addEventListener("submit",e=>{const fm=e.target.closest('form[data-a="addJ"]');if(!fm)return;e.preventDefault();
   const fid=fm.closest(".card").dataset.f,d=fm.elements.d.value,n=fm.elements.n.value.trim();if(!d||!n)return;
   lastDate=d;fm.elements.n.value="";
-  run(COL.doc(fid).update({jobs:FV.arrayUnion({id:uid(),nome:n,data:d,em:Date.now(),por:who()})}));
+  run(db.collection("trabalhos").add({freelancerId:fid,nome:n,data:d,em:Date.now(),por:who(),diaria:Number(cfg.diaria)||0,pcts:cfg.pcts.map(Number),teto:Number(cfg.teto)||0}));
   fm.elements.n.focus()});
-$("cards").addEventListener("click",e=>{const b=e.target.closest("button[data-a]");if(!b)return;
+$("cards").addEventListener("click",async e=>{const b=e.target.closest("button[data-a]");if(!b)return;
   const f=free.find(x=>x.id===b.closest(".card").dataset.f);if(!f)return;
-  if(b.dataset.a==="delF"){const {id,...data}=f;run(COL.doc(id).delete());toast("Excluído: "+f.nome,()=>COL.doc(id).set(data))}
-  if(b.dataset.a==="delJ"){const j=(f.jobs||[]).find(x=>x.id===b.closest(".job").dataset.j);if(!j)return;
-    run(COL.doc(f.id).update({jobs:FV.arrayRemove(j)}));toast("Trabalho excluído: "+j.nome,()=>COL.doc(f.id).update({jobs:FV.arrayUnion(j)}))}});
-$("cards").addEventListener("change",e=>{const t=e.target,card=t.closest(".card");if(!card||!t.dataset.k)return;const fid=card.dataset.f,v=t.value.trim();if(!v)return;
-  if(t.dataset.k==="nome")run(COL.doc(fid).update({nome:v}));
-  if(t.dataset.k==="jn"){const jid=t.closest(".job").dataset.j,r=COL.doc(fid);
-    run(db.runTransaction(async tx=>{const s=await tx.get(r);if(!s.exists)return;tx.update(r,{jobs:(s.data().jobs||[]).map(j=>j.id===jid?{...j,nome:v}:j)})}))}});
-const saveCfg=()=>run(CFG.set({diaria:Number(cfg.diaria)||0,pcts:cfg.pcts.map(Number),teto:Number(cfg.teto)||0}));
-$("dia").oninput=()=>{cfg.diaria=Number($("dia").value)||0;render();clearTimeout(diaT);diaT=setTimeout(saveCfg,700)};
-$("teto").onchange=()=>{cfg.teto=Number($("teto").value)||0;render();saveCfg()};
-$("pcts").onchange=e=>{const i=e.target.dataset.p;if(i==null)return;cfg.pcts[i]=Number(e.target.value)||0;saveCfg()};
-$("pAdd").onclick=()=>{cfg.pcts=[...cfg.pcts,0];render();saveCfg()};
-$("pRem").onclick=()=>{if(cfg.pcts.length>1){cfg.pcts=cfg.pcts.slice(0,-1);render();saveCfg()}};
-$("clear").onclick=()=>{$("clearAsk").hidden=false};
-$("clearNo").onclick=()=>{$("clearAsk").hidden=true};
-$("clearYes").onclick=()=>{$("clearAsk").hidden=true;const all=free.map(({id,...data})=>({id,data}));
-  const bt=db.batch();all.forEach(x=>bt.delete(COL.doc(x.id)));run(bt.commit());
-  toast("Tudo apagado",()=>{const b2=db.batch();all.forEach(x=>b2.set(COL.doc(x.id),x.data));return b2.commit()})};
-$("copy").onclick=async()=>{
-  const lines=free.map(f=>{const n=(f.jobs||[]).length;return `${f.nome}: ${brl(calc(f).tot)} (${n} trabalho${n!==1?"s":""})`});
-  const txt="Diárias dos freelancers\n\n"+lines.join("\n")+"\n\nTotal: "+brl(free.reduce((a,f)=>a+calc(f).tot,0));
+  if(b.dataset.a==="delF"){const mine=jobs.filter(j=>j.freelancerId===f.id);
+    if(!await askMaster(`Excluir ${f.nome}? Apaga também os ${mine.length} trabalhos dele em todas as semanas.`))return;
+    const bt=mdb.batch();bt.delete(mdb.collection("freelancers").doc(f.id));mine.forEach(j=>bt.delete(mdb.collection("trabalhos").doc(j.id)));run(bt.commit());
+    toast("Excluído: "+f.nome,()=>{const b2=db.batch();const {id,...fd2}=f;b2.set(db.collection("freelancers").doc(id),fd2);mine.forEach(({id,...d})=>b2.set(db.collection("trabalhos").doc(id),d));return b2.commit()})}
+  if(b.dataset.a==="delJ"){const j=jobs.find(x=>x.id===b.closest(".job").dataset.j);if(!j)return;
+    if(!await askMaster(`Excluir o trabalho "${j.nome}" de ${f.nome}?`))return;
+    run(mdb.collection("trabalhos").doc(j.id).delete());
+    toast("Trabalho excluído: "+j.nome,()=>{const {id,...d}=j;return db.collection("trabalhos").doc(id).set(d)})}});
+$("cards").addEventListener("change",e=>{const t=e.target,card=t.closest(".card");if(!card||!t.dataset.k)return;const v=t.value.trim();if(!v)return;
+  if(t.dataset.k==="nome")run(db.collection("freelancers").doc(card.dataset.f).update({nome:v}));
+  if(t.dataset.k==="jn")run(db.collection("trabalhos").doc(t.closest(".job").dataset.j).update({nome:v}))});
+
+/* valor e regra: pedem a senha master */
+$("dia").onchange=async()=>{const v=Number($("dia").value)||0;if(v===Number(cfg.diaria))return;
+  if(!await askMaster(`Mudar a diária de ${brl(cfg.diaria)} para ${brl(v)}? Vale para os próximos trabalhos.`)){$("dia").value=cfg.diaria;return}
+  run(mdb.doc("config/regras").set({...cfg,diaria:v}))};
+const dr=()=>draft||(draft={pcts:[...cfg.pcts],teto:cfg.teto});
+$("pcts").oninput=e=>{const i=e.target.dataset.p;if(i==null)return;dr().pcts[i]=Number(e.target.value)||0;renderRules()};
+$("teto").oninput=()=>{dr().teto=Number($("teto").value)||0;renderRules()};
+$("pAdd").onclick=()=>{dr().pcts.push(0);$("pAdd").focus();renderRules()};
+$("pRem").onclick=()=>{if(dr().pcts.length>1)draft.pcts.pop();renderRules()};
+$("rUndo").onclick=()=>{draft=null;$("rUndo").blur();renderRules()};
+$("rSave").onclick=async()=>{if(!draft)return;if(!await askMaster("Salvar a nova regra? Vale para os próximos trabalhos."))return;
+  await run(mdb.doc("config/regras").set({diaria:Number(cfg.diaria)||0,pcts:draft.pcts.map(Number),teto:Number(draft.teto)||0}));draft=null;$("rSave").blur();renderRules()};
+
+$("copy").onclick=async()=>{const end=add(wk,6);
+  const rs=free.map(f=>({f,...calc(f.id,wk,end)})).filter(r=>r.n);
+  const txt=`Diárias dos freelancers ${dm(wk)} a ${dm(end)}\n\n`+rs.map(r=>`${r.f.nome}: ${brl(r.tot)} (${r.n} trabalho${r.n!==1?"s":""})`).join("\n")+"\n\nTotal: "+brl(rs.reduce((a,r)=>a+r.tot,0));
   try{await navigator.clipboard.writeText(txt);$("copy").textContent="Copiado!"}catch(e){$("copy").textContent="Não deu para copiar"}
   setTimeout(()=>$("copy").textContent="Copiar resumo",2500)};
 }
