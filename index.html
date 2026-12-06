@@ -214,7 +214,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 <footer class="band foot"><div class="wrap">© 2026 ACS Som, Luz e Imagem. Todos os direitos reservados. · Desenvolvido por Alexandre Sessa</div></footer>
 </div>
 <div id="report" hidden><div class="rep">
-  <div class="noprint row"><button id="repBack">‹ Voltar</button><button class="pri" id="repPrint">Imprimir ou salvar PDF</button></div>
+  <div class="noprint row"><button id="repBack">‹ Voltar</button><button id="repImp">Imprimir</button><button class="pri" id="repPrint">Salvar PDF</button></div>
   <div class="noprint per">
     <div class="pd"><div><label for="rFrom">De</label><input type="date" id="rFrom"></div><div><label for="rTo">Até</label><input type="date" id="rTo"></div></div>
     <div class="row"><button data-p="w0">Esta semana</button><button data-p="w1">Semana passada</button><button data-p="m0">Este mês</button><button data-p="m1">Mês passado</button></div>
@@ -450,7 +450,22 @@ document.querySelector(".per .row").onclick=e=>{const b=e.target.closest("[data-
   if(p==="m1"){f=fd(new Date(t.getFullYear(),t.getMonth()-1,1));to=fd(new Date(t.getFullYear(),t.getMonth(),0))}
   $("rFrom").value=f;$("rTo").value=to;report()};
 $("repBack").onclick=()=>{$("report").hidden=true;$("app").hidden=false};
-$("repPrint").onclick=()=>window.print();
+$("repImp").onclick=()=>window.print();
+/* salvar o relatório direto em PDF (A4), sem passar pela tela de impressão */
+let pdfLib=null;
+const loadPdf=()=>pdfLib||(pdfLib=new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";s.onload=()=>ok(window.html2pdf);s.onerror=()=>{pdfLib=null;no()};document.head.appendChild(s)}));
+$("repPrint").onclick=async()=>{const b=$("repPrint");if(b.disabled)return;
+  let from=$("rFrom").value,to=$("rTo").value;if(!from||!to)return;if(from>to)[from,to]=[to,from];
+  b.disabled=true;b.textContent="Gerando PDF…";
+  const wrap=document.createElement("div"),box=document.createElement("div");wrap.style.cssText="position:fixed;left:-10000px;top:0";
+  box.className="rep";box.style.cssText="width:700px;max-width:none;padding:0;margin:0;background:#fff;color:#111";
+  box.innerHTML=$("repBody").innerHTML;wrap.appendChild(box);document.body.appendChild(wrap);
+  try{const h2p=await loadPdf();
+    await Promise.all([...box.querySelectorAll("img")].map(i=>i.complete?0:new Promise(r=>{i.onload=i.onerror=r})));
+    const nome=from===to?`Diarias ${dmy(from).replace(/\//g,"-")}`:`Diarias ${dmy(from).replace(/\//g,"-")} a ${dmy(to).replace(/\//g,"-")}`;
+    await h2p().set({margin:[12,12,12,12],filename:nome+".pdf",image:{type:"jpeg",quality:.95},html2canvas:{scale:2,backgroundColor:"#ffffff",windowWidth:703},jsPDF:{unit:"mm",format:"a4",orientation:"portrait"},pagebreak:{mode:["css","legacy"],avoid:[".rfree","tr",".rsum",".rh",".sign"]}}).from(box).save();
+  }catch(e){toast("Não deu para gerar o PDF. Verifique a internet e tente de novo.")}
+  finally{wrap.remove();b.disabled=false;b.textContent="Salvar PDF"}};
 
 $("copy").onclick=async()=>{const end=ve;
   const rs=free.map(f=>({f,...calc(f.id,wk,end)})).filter(r=>r.n);
