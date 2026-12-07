@@ -90,6 +90,11 @@ label{display:block;font-size:14px;font-weight:600}
 .day{padding:10px 16px 4px;border-bottom:1px solid var(--line)}
 .dh{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);font-weight:600;margin-bottom:4px}
 .dh b{color:var(--ink);white-space:nowrap}
+.dh{align-items:center}
+.dr{display:flex;align-items:center;gap:10px}
+.dr button{min-height:32px;padding:0 10px;font-size:13px}
+.dr .dpok{background:var(--g);color:var(--gink);border-color:var(--g)}
+.day.paid{background:color-mix(in srgb,var(--g) 7%,transparent)}
 .job{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto auto 40px;gap:8px;align-items:center;padding:4px 0}
 .job .o{font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums}
 .job input{min-height:38px;padding:6px 8px}
@@ -201,7 +206,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
     <label for="dia">Valor da diária</label>
     <div class="val"><span>R$</span><input id="dia" type="number" min="0" step="10" inputmode="decimal"></div>
     <div class="hint">Vale para os próximos trabalhos.</div>
-    <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button><button id="today">Semana atual</button></div>
+    <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button><button id="today">Hoje ± 7 dias</button></div>
   </div>
 </div></section>
 <main class="band"><div class="wrap">
@@ -266,7 +271,7 @@ const dl=s=>DIAS[pd(s).getDay()]+", "+dm(s);
 const slug=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9._-]/g,"");
 const today=fd(new Date());
 
-let free=[],jobs=[],cfg={...DEF},draft=null,wk=mon(today),ve=add(mon(today),6),lastDate=today,unsub=[],undoFn=null,masterUntil=0,masterT=null;
+let free=[],jobs=[],cfg={...DEF},draft=null,wk=add(today,-7),ve=add(today,7),lastDate=today,unsub=[],undoFn=null,masterUntil=0,masterT=null;
 const who=()=>auth.currentUser?auth.currentUser.email.split("@")[0]:"";
 const editD=new Set(),editF=new Set();
 const rateOf=f=>f&&f.diaria!=null&&f.diaria!==""?Number(f.diaria)||0:Number(cfg.diaria)||0;
@@ -298,7 +303,7 @@ function render(){
   const sel=act&&ak&&act.selectionStart!=null?[act.selectionStart,act.selectionEnd]:null;
   const end=ve,isW=wk===mon(wk)&&end===add(wk,6),dy=s=>wk.slice(0,4)!==end.slice(0,4)?dm(s)+"/"+s.slice(2,4):dm(s);
   $("wkl").textContent=dy(wk)+" a "+dy(end);
-  $("totL").textContent="total a pagar "+(isW?"nesta semana":"no período");
+  $("totL").textContent="total "+(wk===add(today,-7)&&end===add(today,7)?"dos 7 dias antes e 7 depois de hoje":isW?"desta semana":"do período");
   if(document.activeElement!==$("pDe"))$("pDe").value=wk;
   if(document.activeElement!==$("pAte"))$("pAte").value=end;
   const C=free.map(f=>({f,...calc(f.id,wk,end)})).sort((a,b)=>(b.n>0)-(a.n>0));
@@ -314,7 +319,7 @@ function render(){
     <div class="ch"><span class="fn">${esc(c.f.nome)}</span><span class="tot">${brl(c.tot)}</span><button class="ed" data-a="edF" aria-label="Editar ${esc(c.f.nome)}">Editar</button><button class="x" data-a="delF" aria-label="Excluir ${esc(c.f.nome)}">×</button></div>
     ${editF.has(c.f.id)?`<form class="ef" data-a="saveF"><div><label for="en-${id}">Nome</label><input id="en-${id}" name="nome" data-keep="en-${id}" value="${esc(c.f.nome)}" required autocomplete="off"></div><div><label for="ep-${id}">PIX</label><input id="ep-${id}" name="pix" data-keep="ep-${id}" value="${esc(c.f.pix||"")}" placeholder="CPF, celular, e-mail ou chave" autocomplete="off"></div><div class="full"><label for="ec-${id}">Conta bancária</label><input id="ec-${id}" name="conta" data-keep="ec-${id}" value="${esc(c.f.conta||"")}" placeholder="Banco, agência e conta" autocomplete="off"></div><div class="row full"><button class="pri" type="submit">Salvar</button><button type="button" data-a="cancF">Cancelar</button></div></form>`:`<div class="fd bank">${c.f.pix?`<span>PIX: <b class="sel">${esc(c.f.pix)}</b></span><button type="button" data-a="cpPix">Copiar PIX</button>`:""}${c.f.conta?`<span>Conta: <b class="sel">${esc(c.f.conta)}</b></span>`:""}${!c.f.pix&&!c.f.conta?`<span>Sem PIX ou conta. Toque em Editar para incluir.</span>`:""}</div>`}
     <div class="fd">${editD.has(c.f.id)?`<form data-a="saveD"><label for="fd-${id}">Diária de ${esc(c.f.nome)} (R$)</label><input id="fd-${id}" name="v" type="number" min="0" step="10" inputmode="decimal" value="${c.f.diaria!=null?esc(c.f.diaria):""}" placeholder="Padrão ${esc(cfg.diaria)}"><button class="pri" type="submit">Salvar</button><button type="button" data-a="cancD">Cancelar</button></form>`:`<span>Diária: <b>${brl(rateOf(c.f))}</b> ${c.f.diaria!=null?"(própria)":"(padrão)"}</span><button type="button" data-a="setD">Alterar</button>`}</div>
-    ${c.groups.length?c.groups.map(g=>`<div class="day"><div class="dh"><span>${esc(dl(g.d))} · ${g.items.length} trabalho${g.items.length>1?"s":""}</span><b>${brl(g.sum)}</b></div>`+g.items.map(it=>`<div class="job" data-j="${esc(it.j.id)}"><span class="o">${ordL(it)}</span><input data-k="jn" data-keep="jn-${esc(it.j.id)}" value="${esc(it.j.nome)}" aria-label="Nome do trabalho"><span class="pc">${pcL(it)}</span><span class="v${it.val?"":" zero"}${it.j.pago?" ok":""}"${it.j.pago?` title="Pago"`:""}>${brl(it.val)}${it.j.pago?" ✓":""}</span><button class="x" data-a="delJ" aria-label="Excluir trabalho">×</button></div>`).join("")+`</div>`).join(""):`<div class="none">Nenhum trabalho ${isW?"nesta semana":"neste período"}.</div>`}
+    ${c.groups.length?c.groups.map(g=>`<div class="day${g.items.every(it=>it.j.pago)?" paid":""}"><div class="dh"><span>${esc(dl(g.d))} · ${g.items.length} trabalho${g.items.length>1?"s":""}</span><span class="dr"><b>${brl(g.sum)}</b>${g.items.every(it=>it.j.pago)?`<button type="button" class="dpok" data-a="unpayD" data-d="${g.d}" aria-label="Desfazer pagamento de ${esc(dm(g.d))}">✓ Pago</button>`:`<button type="button" class="dpay" data-a="payD" data-d="${g.d}">Pagar dia</button>`}</span></div>`+g.items.map(it=>`<div class="job" data-j="${esc(it.j.id)}"><span class="o">${ordL(it)}</span><input data-k="jn" data-keep="jn-${esc(it.j.id)}" value="${esc(it.j.nome)}" aria-label="Nome do trabalho"><span class="pc">${pcL(it)}</span><span class="v${it.val?"":" zero"}${it.j.pago?" ok":""}"${it.j.pago?` title="Pago"`:""}>${brl(it.val)}${it.j.pago?" ✓":""}</span><button class="x" data-a="delJ" aria-label="Excluir trabalho">×</button></div>`).join("")+`</div>`).join(""):`<div class="none">Nenhum trabalho ${isW?"nesta semana":"neste período"}.</div>`}
     ${c.n?`<div class="pg ${c.nPago===c.n?"done":""}">${c.nPago===c.n?`<span class="badge">✓ Pago</span><span>${c.ult&&c.ult.pagoEm?"em "+new Date(c.ult.pagoEm).toLocaleDateString("pt-BR")+(c.ult.pagoPor?" por "+esc(c.ult.pagoPor):""):""}</span><button type="button" data-a="unpay">Desfazer</button>`:`${c.nPago?`<span>Pago ${brl(c.pago)} · falta <b>${brl(c.tot-c.pago)}</b></span>`:`<span>Falta pagar <b>${brl(c.tot)}</b></span>`}<button class="pri" type="button" data-a="pay">${c.nPago?"Marcar o resto como pago":"Marcar como pago"}</button>${c.nPago?`<button type="button" data-a="unpay">Desfazer</button>`:""}`}</div>`:""}
     <form class="addj" data-a="addJ"><div><label>Dia</label><input type="date" name="d" data-keep="d-${id}" value="${esc(lastDate)}" required></div><div><label>Trabalho</label><input name="n" data-keep="n-${id}" placeholder="Nome do evento" required autocomplete="off"></div><div class="vsel"><label>Valor</label><select name="t" data-keep="t-${id}"><option value="normal">Normal</option><option value="meia">Meia diária</option><option value="outro">Outro valor</option></select><input name="v" data-keep="v-${id}" type="number" min="0" step="10" inputmode="decimal" placeholder="R$" hidden></div><button class="pri" type="submit">+ Trabalho</button></form>
   </article>`}).join(""):`<div class="empty">Nenhum freelancer ainda. Digite um nome acima e toque em <b>+ Freelancer</b>.</div>`;
@@ -386,7 +391,7 @@ const setP=(a,b)=>{wk=a;ve=b;render()};
 const plen=()=>Math.round((pd(ve)-pd(wk))/864e5)+1;
 $("prev").onclick=()=>{const n=plen();setP(add(wk,-n),add(ve,-n))};
 $("next").onclick=()=>{const n=plen();setP(add(wk,n),add(ve,n))};
-$("today").onclick=()=>setP(mon(today),add(mon(today),6));
+$("today").onclick=()=>setP(add(today,-7),add(today,7));
 $("fPer").onsubmit=e=>{e.preventDefault();let a=$("pDe").value,b=$("pAte").value;if(!a||!b)return;if(b<a)[a,b]=[b,a];$("pDe").blur();$("pAte").blur();setP(a,b)};
 $("hist").onclick=async e=>{
   const go=e.target.closest("[data-go]"),dw=e.target.closest("[data-delw]");
@@ -421,7 +426,7 @@ $("cards").addEventListener("submit",e=>{const fm=e.target.closest('form[data-a=
   const fid=fm.closest(".card").dataset.f,d=fm.elements.d.value,n=fm.elements.n.value.trim();if(!d||!n)return;
   lastDate=d;
   /* data fora do período na tela: mostra a semana desse dia para o trabalho aparecer */
-  if(d<wk||d>ve){wk=mon(d);ve=add(wk,6);toast(`Mostrando a semana de ${dm(wk)} a ${dm(ve)}, onde está o dia ${dm(d)}.`)}
+  if(d<wk||d>ve){wk=add(d,-7);ve=add(d,7);toast(`Mostrando de ${dm(wk)} a ${dm(ve)}, em volta do dia ${dm(d)}.`)}
   const f=free.find(x=>x.id===fid)||{},t=fm.elements.t.value;
   const base={freelancerId:fid,nome:n,data:d,em:Date.now(),por:who(),diaria:rateOf(f),pcts:cfg.pcts.map(Number),teto:Number(cfg.teto)||0};
   if(t==="normal"){fm.elements.n.value="";run(db.collection("trabalhos").add(base));fm.elements.n.focus();return}
@@ -442,6 +447,12 @@ $("cards").addEventListener("click",async e=>{const b=e.target.closest("button[d
     if(!await askMaster(`Marcar ${brl(c.tot-c.pago)} de ${f.nome} como pago (${dm(wk)} a ${dm(ve)})?`))return;
     const now=Date.now(),bt=db.batch();list.forEach(j=>bt.update(db.collection("trabalhos").doc(j.id),{pago:true,pagoEm:now,pagoPor:who()}));run(bt.commit());
     toast("Pago: "+f.nome);return}
+  if(b.dataset.a==="payD"||b.dataset.a==="unpayD"){const d=b.dataset.d,pay=b.dataset.a==="payD";
+    const list=jobs.filter(j=>j.freelancerId===f.id&&j.data===d&&!!j.pago!==pay);if(!list.length)return;
+    const g=calc(f.id,d,d);
+    if(!await askMaster(pay?`Marcar o dia ${dm(d)} de ${f.nome} como pago (${brl(g.tot-g.pago)})?`:`Desfazer o pagamento do dia ${dm(d)} de ${f.nome}? Volta a aparecer como a pagar.`))return;
+    const now=Date.now(),bt=db.batch();list.forEach(j=>bt.update(db.collection("trabalhos").doc(j.id),pay?{pago:true,pagoEm:now,pagoPor:who()}:{pago:false,pagoEm:null,pagoPor:null}));run(bt.commit());
+    if(pay)toast(`Pago: ${f.nome} · ${dm(d)}`);return}
   if(b.dataset.a==="unpay"){const list=jobs.filter(j=>j.freelancerId===f.id&&j.data>=wk&&j.data<=ve&&j.pago);if(!list.length)return;
     if(!await askMaster(`Desfazer o pagamento de ${f.nome} (${dm(wk)} a ${dm(ve)})? Volta a aparecer como a pagar.`))return;
     const bt=mdb.batch();list.forEach(j=>bt.update(mdb.collection("trabalhos").doc(j.id),{pago:false,pagoEm:null,pagoPor:null}));run(bt.commit());return}
