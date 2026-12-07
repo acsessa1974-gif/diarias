@@ -180,11 +180,9 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 
 <div class="modal" id="mM" hidden>
   <form id="fM">
-    <h2>Senha master</h2>
+    <h2>Tem certeza?</h2>
     <p id="mT"></p>
-    <div><label for="mP">Senha master</label><input id="mP" type="password" autocomplete="off" required></div>
-    <div class="err" id="mE"></div>
-    <div class="row"><button class="pri" type="submit" id="mB">Confirmar</button><button type="button" id="mC">Cancelar</button></div>
+    <div class="row"><button class="pri" type="submit" id="mB">Sim, tenho certeza</button><button type="button" id="mC">Cancelar</button></div>
   </form>
 </div>
 
@@ -202,7 +200,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <div>
     <label for="dia">Valor da diária</label>
     <div class="val"><span>R$</span><input id="dia" type="number" min="0" step="10" inputmode="decimal"></div>
-    <div class="hint">Mudar pede a senha master e vale para os próximos trabalhos.</div>
+    <div class="hint">Vale para os próximos trabalhos.</div>
     <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button><button id="today">Semana atual</button></div>
   </div>
 </div></section>
@@ -213,7 +211,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <section class="sec">
     <h2>Histórico de semanas</h2>
     <div class="scroll"><table id="hist"></table></div>
-    <p class="note">Toque em "Ver" para abrir a semana. Apagar uma semana pede a senha master.</p>
+    <p class="note">Toque em "Ver" para abrir a semana.</p>
   </section>
 
   <details id="rules">
@@ -252,7 +250,8 @@ if(!window.firebase){$("lE").textContent="Não foi possível carregar. Verifique
 else{
 firebase.initializeApp(firebaseConfig);
 const auth=firebase.auth(),db=firebase.firestore();
-const mApp=firebase.initializeApp(firebaseConfig,"master"),mAuth=mApp.auth(),mdb=mApp.firestore();
+/* sem senha master: as ações importantes só pedem "Tem certeza?" */
+const mdb=db,mAuth={signOut(){}};
 const DEF={diaria:160,pcts:[100,50,50,0],teto:2};
 
 const DIAS=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
@@ -312,7 +311,7 @@ function render(){
   if(!lastDate||lastDate<wk||lastDate>end)lastDate=today>=wk&&today<=end?today:wk;
   $("cards").innerHTML=C.length?C.map(c=>{const id=esc(c.f.id);return `<article class="card${c.n?"":" idle"}" data-f="${id}">
     <div class="ch"><span class="fn">${esc(c.f.nome)}</span><span class="tot">${brl(c.tot)}</span><button class="ed" data-a="edF" aria-label="Editar ${esc(c.f.nome)}">Editar</button><button class="x" data-a="delF" aria-label="Excluir ${esc(c.f.nome)}">×</button></div>
-    ${editF.has(c.f.id)?`<form class="ef" data-a="saveF"><div><label for="en-${id}">Nome</label><input id="en-${id}" name="nome" data-keep="en-${id}" value="${esc(c.f.nome)}" required autocomplete="off"></div><div><label for="ep-${id}">PIX</label><input id="ep-${id}" name="pix" data-keep="ep-${id}" value="${esc(c.f.pix||"")}" placeholder="CPF, celular, e-mail ou chave" autocomplete="off"></div><div class="full"><label for="ec-${id}">Conta bancária</label><input id="ec-${id}" name="conta" data-keep="ec-${id}" value="${esc(c.f.conta||"")}" placeholder="Banco, agência e conta" autocomplete="off"></div><div class="row full"><button class="pri" type="submit">Salvar</button><button type="button" data-a="cancF">Cancelar</button><span class="note">Mudar PIX ou conta pede a senha master.</span></div></form>`:`<div class="fd bank">${c.f.pix?`<span>PIX: <b class="sel">${esc(c.f.pix)}</b></span><button type="button" data-a="cpPix">Copiar PIX</button>`:""}${c.f.conta?`<span>Conta: <b class="sel">${esc(c.f.conta)}</b></span>`:""}${!c.f.pix&&!c.f.conta?`<span>Sem PIX ou conta. Toque em Editar para incluir.</span>`:""}</div>`}
+    ${editF.has(c.f.id)?`<form class="ef" data-a="saveF"><div><label for="en-${id}">Nome</label><input id="en-${id}" name="nome" data-keep="en-${id}" value="${esc(c.f.nome)}" required autocomplete="off"></div><div><label for="ep-${id}">PIX</label><input id="ep-${id}" name="pix" data-keep="ep-${id}" value="${esc(c.f.pix||"")}" placeholder="CPF, celular, e-mail ou chave" autocomplete="off"></div><div class="full"><label for="ec-${id}">Conta bancária</label><input id="ec-${id}" name="conta" data-keep="ec-${id}" value="${esc(c.f.conta||"")}" placeholder="Banco, agência e conta" autocomplete="off"></div><div class="row full"><button class="pri" type="submit">Salvar</button><button type="button" data-a="cancF">Cancelar</button></div></form>`:`<div class="fd bank">${c.f.pix?`<span>PIX: <b class="sel">${esc(c.f.pix)}</b></span><button type="button" data-a="cpPix">Copiar PIX</button>`:""}${c.f.conta?`<span>Conta: <b class="sel">${esc(c.f.conta)}</b></span>`:""}${!c.f.pix&&!c.f.conta?`<span>Sem PIX ou conta. Toque em Editar para incluir.</span>`:""}</div>`}
     <div class="fd">${editD.has(c.f.id)?`<form data-a="saveD"><label for="fd-${id}">Diária de ${esc(c.f.nome)} (R$)</label><input id="fd-${id}" name="v" type="number" min="0" step="10" inputmode="decimal" value="${c.f.diaria!=null?esc(c.f.diaria):""}" placeholder="Padrão ${esc(cfg.diaria)}"><button class="pri" type="submit">Salvar</button><button type="button" data-a="cancD">Cancelar</button></form>`:`<span>Diária: <b>${brl(rateOf(c.f))}</b> ${c.f.diaria!=null?"(própria)":"(padrão)"}</span><button type="button" data-a="setD">Alterar</button>`}</div>
     ${c.groups.length?c.groups.map(g=>`<div class="day"><div class="dh"><span>${esc(dl(g.d))} · ${g.items.length} trabalho${g.items.length>1?"s":""}</span><b>${brl(g.sum)}</b></div>`+g.items.map(it=>`<div class="job" data-j="${esc(it.j.id)}"><span class="o">${ordL(it)}</span><input data-k="jn" data-keep="jn-${esc(it.j.id)}" value="${esc(it.j.nome)}" aria-label="Nome do trabalho"><span class="pc">${pcL(it)}</span><span class="v${it.val?"":" zero"}${it.j.pago?" ok":""}"${it.j.pago?` title="Pago"`:""}>${brl(it.val)}${it.j.pago?" ✓":""}</span><button class="x" data-a="delJ" aria-label="Excluir trabalho">×</button></div>`).join("")+`</div>`).join(""):`<div class="none">Nenhum trabalho ${isW?"nesta semana":"neste período"}.</div>`}
     ${c.n?`<div class="pg ${c.nPago===c.n?"done":""}">${c.nPago===c.n?`<span class="badge">✓ Pago</span><span>${c.ult&&c.ult.pagoEm?"em "+new Date(c.ult.pagoEm).toLocaleDateString("pt-BR")+(c.ult.pagoPor?" por "+esc(c.ult.pagoPor):""):""}</span><button type="button" data-a="unpay">Desfazer</button>`:`${c.nPago?`<span>Pago ${brl(c.pago)} · falta <b>${brl(c.tot-c.pago)}</b></span>`:`<span>Falta pagar <b>${brl(c.tot)}</b></span>`}<button class="pri" type="button" data-a="pay">${c.nPago?"Marcar o resto como pago":"Marcar como pago"}</button>${c.nPago?`<button type="button" data-a="unpay">Desfazer</button>`:""}`}</div>`:""}
@@ -343,18 +342,13 @@ function toast(t,u){$("toastT").textContent=t;undoFn=u||null;$("toastB").hidden=
 $("toastB").onclick=()=>{const u=undoFn;undoFn=null;$("toast").style.display="none";if(u)run(u())};
 const run=p=>Promise.resolve(p).catch(e=>{console.error(e);toast(e&&e.code==="permission-denied"?"Sem permissão para isso.":"Não consegui salvar. Verifique a internet.")});
 
-/* senha master: entra numa sessão separada, só na memória, por 5 minutos */
+/* confirmação "Tem certeza?" antes de excluir ou mudar valores */
 function askMaster(text){
-  if(mAuth.currentUser&&Date.now()<masterUntil)return Promise.resolve(true);
   return new Promise(res=>{
-    $("mT").textContent=text;$("mE").textContent="";$("mP").value="";$("mM").hidden=false;$("mP").focus();
+    $("mT").textContent=text;$("mM").hidden=false;$("mB").focus();
     const done=ok=>{$("mM").hidden=true;$("fM").onsubmit=null;$("mC").onclick=null;res(ok)};
     $("mC").onclick=()=>done(false);
-    $("fM").onsubmit=async e=>{e.preventDefault();$("mB").disabled=true;$("mE").textContent="";
-      try{await mAuth.setPersistence(firebase.auth.Auth.Persistence.NONE);await mAuth.signInWithEmailAndPassword(MASTER,$("mP").value);
-        masterUntil=Date.now()+300000;clearTimeout(masterT);masterT=setTimeout(()=>mAuth.signOut(),300000);done(true)}
-      catch(err){const c=err&&err.code||"";$("mE").textContent=c.includes("too-many")?"Muitas tentativas. Espere alguns minutos.":c.includes("network")?"Sem internet.":"Senha master errada."}
-      $("mB").disabled=false};
+    $("fM").onsubmit=e=>{e.preventDefault();done(true)};
   });
 }
 
@@ -432,7 +426,7 @@ $("cards").addEventListener("click",async e=>{const b=e.target.closest("button[d
   if(b.dataset.a==="cancF"){editF.delete(f.id);render();return}
   if(b.dataset.a==="cpPix"){try{await navigator.clipboard.writeText(f.pix);toast("PIX de "+f.nome+" copiado")}catch(e){toast("Não deu para copiar. Toque e segure no PIX para copiar.")}return}
   if(b.dataset.a==="pay"){const list=jobs.filter(j=>j.freelancerId===f.id&&j.data>=wk&&j.data<=ve&&!j.pago),c=calc(f.id,wk,ve);if(!list.length)return;
-    if(!confirm(`Marcar ${brl(c.tot-c.pago)} de ${f.nome} como pago (${dm(wk)} a ${dm(ve)})?`))return;
+    if(!await askMaster(`Marcar ${brl(c.tot-c.pago)} de ${f.nome} como pago (${dm(wk)} a ${dm(ve)})?`))return;
     const now=Date.now(),bt=db.batch();list.forEach(j=>bt.update(db.collection("trabalhos").doc(j.id),{pago:true,pagoEm:now,pagoPor:who()}));run(bt.commit());
     toast("Pago: "+f.nome);return}
   if(b.dataset.a==="unpay"){const list=jobs.filter(j=>j.freelancerId===f.id&&j.data>=wk&&j.data<=ve&&j.pago);if(!list.length)return;
@@ -450,7 +444,7 @@ $("cards").addEventListener("change",e=>{const t=e.target,card=t.closest(".card"
   if(t.dataset.k==="nome")run(db.collection("freelancers").doc(card.dataset.f).update({nome:v}));
   if(t.dataset.k==="jn")run(db.collection("trabalhos").doc(t.closest(".job").dataset.j).update({nome:v}))});
 
-/* valor e regra: pedem a senha master */
+/* valor e regra: pedem confirmação */
 $("dia").onchange=async()=>{const v=Number($("dia").value)||0;if(v===Number(cfg.diaria))return;
   if(!await askMaster(`Mudar a diária de ${brl(cfg.diaria)} para ${brl(v)}? Vale para os próximos trabalhos.`)){$("dia").value=cfg.diaria;return}
   run(mdb.doc("config/regras").set({...cfg,diaria:v}))};
