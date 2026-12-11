@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#00a862">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Diárias dos Freelancers</title>
-<!-- versão 2026-12-07b: pagar por dia, período hoje ± 7 dias -->
-<meta name="app-version" content="2026-12-07b">
+<!-- versão 2026-12-10a: pagar por dia, período hoje ± 7 dias -->
+<meta name="app-version" content="2026-12-10a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -161,6 +161,7 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 .rep th{color:#555}
 .rep td.wrap{white-space:normal}
 .rep tfoot td{font-weight:700;border-top:2px solid #111;border-bottom:0}
+.rep .st{font-weight:700;white-space:nowrap}.rep .st.ok{color:#007a47}.rep .st.ap{color:#b3261e}
 .rep tr.sub td{color:#555;font-size:13px;border-bottom:1px solid #bbb}
 .rfoot{margin-top:28px;font-size:13px;color:#555}
 .sign{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-top:56px;font-size:13px;color:#444}
@@ -498,7 +499,7 @@ function report(){
   <div class="rsum"><div><b>${brl(tot)}</b>total do período</div><div><b>${brl(pagoT)}</b>pago</div><div><b>${brl(tot-pagoT)}</b>falta pagar</div></div>
   <p class="rmeta">${rs.length} freelancer${rs.length!==1?"s":""} · ${nj} trabalho${nj!==1?"s":""}</p>
   ${rs.length?`<h2>Resumo</h2><div class="scroll"><table><thead><tr><th>Freelancer</th><th>Diária</th><th>Dias</th><th>Trabalhos</th><th>Total</th><th>Situação</th></tr></thead><tbody>${rs.map(r=>`<tr><td class="wrap">${esc(r.f.nome)}</td><td>${brl(rateOf(r.f))}</td><td>${r.groups.length}</td><td>${r.n}</td><td>${brl(r.tot)}</td><td>${sit(r)}</td></tr>`).join("")}</tbody><tfoot><tr><td>Total</td><td></td><td></td><td>${nj}</td><td>${brl(tot)}</td><td></td></tr></tfoot></table></div>
-  <h2>Detalhe por freelancer</h2>${rs.map(r=>`<section class="rfree"><h3><span>${esc(r.f.nome)}</span><span>${brl(r.tot)}</span></h3><p class="rbank">${r.f.pix?`PIX: <b>${esc(r.f.pix)}</b>`:""}${r.f.pix&&r.f.conta?" · ":""}${r.f.conta?`Conta: <b>${esc(r.f.conta)}</b>`:""}${!r.f.pix&&!r.f.conta?"Sem PIX ou conta cadastrados":""} · ${sit(r)}${r.nPago===r.n&&r.ult&&r.ult.pagoEm?" em "+new Date(r.ult.pagoEm).toLocaleDateString("pt-BR"):r.nPago?` (falta ${brl(r.tot-r.pago)})`:""}</p><div class="scroll"><table><thead><tr><th>Dia</th><th>Trabalho</th><th>%</th><th>Valor</th></tr></thead><tbody>${r.groups.map(g=>g.items.map((it,ix)=>`<tr><td>${ix===0?esc(dl(g.d)):""}</td><td class="wrap">${it.fixo?(it.j.tipo==="meia"?"Meia diária":"Valor fixo"):it.k+1+"º"} · ${esc(it.j.nome)}</td><td>${it.fixo?"—":it.pct+"%"}</td><td>${brl(it.val)}</td></tr>`).join("")+(g.items.length>1?`<tr class="sub"><td></td><td class="wrap">Subtotal do dia</td><td></td><td>${brl(g.sum)}</td></tr>`:"")).join("")}</tbody></table></div></section>`).join("")}`:`<p>Nenhum trabalho lançado neste período.</p>`}
+  <h2>Detalhe por freelancer</h2>${rs.map(r=>`<section class="rfree"><h3><span>${esc(r.f.nome)}</span><span>${brl(r.tot)}</span></h3><p class="rbank">${r.f.pix?`PIX: <b>${esc(r.f.pix)}</b>`:""}${r.f.pix&&r.f.conta?" · ":""}${r.f.conta?`Conta: <b>${esc(r.f.conta)}</b>`:""}${!r.f.pix&&!r.f.conta?"Sem PIX ou conta cadastrados":""} · ${sit(r)}${r.nPago===r.n&&r.ult&&r.ult.pagoEm?" em "+new Date(r.ult.pagoEm).toLocaleDateString("pt-BR"):r.nPago?` (falta ${brl(r.tot-r.pago)})`:""}</p><div class="scroll"><table><thead><tr><th>Dia</th><th>Trabalho</th><th>%</th><th>Valor</th><th>Situação</th></tr></thead><tbody>${r.groups.map(g=>g.items.map((it,ix)=>`<tr><td>${ix===0?esc(dl(g.d)):""}</td><td class="wrap">${it.fixo?(it.j.tipo==="meia"?"Meia diária":"Valor fixo"):it.k+1+"º"} · ${esc(it.j.nome)}</td><td>${it.fixo?"—":it.pct+"%"}</td><td>${brl(it.val)}</td><td>${it.j.pago?`<span class="st ok">Pago${it.j.pagoEm?" "+new Date(it.j.pagoEm).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}):""}</span>`:`<span class="st ap">A pagar</span>`}</td></tr>`).join("")+(g.items.length>1?`<tr class="sub"><td></td><td class="wrap">Subtotal do dia</td><td></td><td>${brl(g.sum)}</td><td></td></tr>`:"")).join("")}</tbody></table></div></section>`).join("")}`:`<p>Nenhum trabalho lançado neste período.</p>`}
   <p class="rfoot">Diária atual: ${brl(cfg.diaria)}. Regra no mesmo dia: ${esc(regra)}, até ${esc(cfg.teto)} diária${Number(cfg.teto)===1?"":"s"} por dia. Trabalhos lançados antes de uma mudança de valor mantêm o valor da época.</p>
   <div class="sign"><div>Responsável</div><div>Data</div></div>`;
 }
