@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#00a862">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Diárias dos Freelancers</title>
-<!-- versão 2026-12-11a: pagar por dia, período hoje ± 7 dias -->
-<meta name="app-version" content="2026-12-11a">
+<!-- versão 2026-12-11b: pagar por dia, período hoje ± 7 dias -->
+<meta name="app-version" content="2026-12-11b">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -64,6 +64,9 @@ label{display:block;font-size:14px;font-weight:600}
 .stats b{font:700 22px/1 "Space Grotesk",sans-serif;margin-right:4px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .addp{display:flex;gap:8px;max-width:620px;margin-bottom:20px}
+.qp{margin-top:10px;gap:6px}
+.qp button{min-height:36px;padding:0 12px;font-size:14px}
+.qp button.on{background:var(--gink);color:var(--g);border-color:var(--gink);font-weight:700}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px;align-items:start}
 .card{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .card.idle .ch{background:var(--bg)}
@@ -207,13 +210,14 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
   <div>
     <div class="wk"><button class="ico" id="prev" aria-label="Semana anterior">‹</button><span id="wkl"></span><button class="ico" id="next" aria-label="Próximo período">›</button></div>
     <form class="vper" id="fPer"><div><label for="pDe">De</label><input type="date" id="pDe" required></div><div><label for="pAte">Até</label><input type="date" id="pAte" required></div><button type="submit">Ver período</button></form>
+    <div class="row qp"><button type="button" data-qp="hoje">Hoje</button><button type="button" data-qp="sem">Esta semana</button><button type="button" data-qp="mes">Este mês</button><button type="button" data-qp="pm7">± 7 dias</button></div>
     <div class="big" id="tot">R$ 0</div><p id="totL">total a pagar nesta semana</p>
     <div class="stats"><span><b id="sP">0</b>freelancers</span><span><b id="sJ">0</b>trabalhos</span><span><b id="sPg">R$ 0</b>pago</span><span><b id="sAp">R$ 0</b>falta pagar</span></div></div>
   <div>
     <label for="dia">Valor da diária</label>
     <div class="val"><span>R$</span><input id="dia" type="number" min="0" step="0.01" inputmode="decimal"></div>
     <div class="hint">Vale para os próximos trabalhos.</div>
-    <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button><button id="today">Hoje ± 7 dias</button></div>
+    <div class="row" style="margin-top:14px"><button id="rep">Relatório</button><button id="copy">Copiar resumo</button></div>
   </div>
 </div></section>
 <main class="band"><div class="wrap">
@@ -315,7 +319,8 @@ function render(){
   const sel=act&&ak&&act.selectionStart!=null?[act.selectionStart,act.selectionEnd]:null;
   const end=ve,isW=wk===mon(wk)&&end===add(wk,6),dy=s=>wk.slice(0,4)!==end.slice(0,4)?dm(s)+"/"+s.slice(2,4):dm(s);
   $("wkl").textContent=dy(wk)+" a "+dy(end);
-  $("totL").textContent="total "+(wk===add(today,-7)&&end===add(today,7)?"dos 7 dias antes e 7 depois de hoje":isW?"desta semana":"do período");
+  $("totL").textContent="total "+(wk===add(today,-7)&&end===add(today,7)?"dos 7 dias antes e 7 depois de hoje":wk===today&&end===today?"de hoje":isW?(wk===mon(today)?"desta semana":"da semana"):isMonth()?(wk===mStart(today)?"deste mês":"do mês"):wk===end?"do dia":"do período");
+  document.querySelectorAll("[data-qp]").forEach(b=>{const [a,z]=QP[b.dataset.qp]();b.classList.toggle("on",a===wk&&z===end)});
   if(document.activeElement!==$("pDe"))$("pDe").value=wk;
   if(document.activeElement!==$("pAte"))$("pAte").value=end;
   /* dias já pagos saem da tela e vão para o arquivo "Pagos" de cada freelancer (todas as datas, mais recente primeiro) */
@@ -405,9 +410,15 @@ addEventListener("online",()=>{if(auth.currentUser)listen()});
 /* semanas */
 const setP=(a,b)=>{wk=a;ve=b;render()};
 const plen=()=>Math.round((pd(ve)-pd(wk))/864e5)+1;
-$("prev").onclick=()=>{const n=plen();setP(add(wk,-n),add(ve,-n))};
-$("next").onclick=()=>{const n=plen();setP(add(wk,n),add(ve,n))};
-$("today").onclick=()=>setP(add(today,-7),add(today,7));
+/* atalhos de período: hoje, esta semana (seg a dom), este mês, 7 dias antes e depois */
+const mStart=s=>s.slice(0,8)+"01",mEnd=s=>{const d=pd(s);return fd(new Date(d.getFullYear(),d.getMonth()+1,0))};
+const isMonth=()=>wk===mStart(wk)&&ve===mEnd(wk);
+const QP={hoje:()=>[today,today],sem:()=>[mon(today),add(mon(today),6)],mes:()=>[mStart(today),mEnd(today)],pm7:()=>[add(today,-7),add(today,7)]};
+document.querySelectorAll("[data-qp]").forEach(b=>b.onclick=()=>setP(...QP[b.dataset.qp]()));
+/* com um mês inteiro na tela, as setas andam de mês em mês */
+const shiftM=n=>{const d=pd(wk),s=fd(new Date(d.getFullYear(),d.getMonth()+n,1));setP(s,mEnd(s))};
+$("prev").onclick=()=>{if(isMonth())return shiftM(-1);const n=plen();setP(add(wk,-n),add(ve,-n))};
+$("next").onclick=()=>{if(isMonth())return shiftM(1);const n=plen();setP(add(wk,n),add(ve,n))};
 $("fPer").onsubmit=e=>{e.preventDefault();let a=$("pDe").value,b=$("pAte").value;if(!a||!b)return;if(b<a)[a,b]=[b,a];$("pDe").blur();$("pAte").blur();setP(a,b)};
 $("hist").onclick=async e=>{
   const go=e.target.closest("[data-go]"),dw=e.target.closest("[data-delw]");
