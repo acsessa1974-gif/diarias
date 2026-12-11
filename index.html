@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#00a862">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Diárias dos Freelancers</title>
-<!-- versão 2026-12-11b: pagar por dia, período hoje ± 7 dias -->
-<meta name="app-version" content="2026-12-11b">
+<!-- versão 2026-12-11c: pagar por dia, período hoje ± 7 dias -->
+<meta name="app-version" content="2026-12-11c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -325,8 +325,8 @@ function render(){
   if(document.activeElement!==$("pAte"))$("pAte").value=end;
   /* dias já pagos saem da tela e vão para o arquivo "Pagos" de cada freelancer (todas as datas, mais recente primeiro) */
   const allPaid=g=>g.items.every(it=>it.j.pago);
-  const C=free.map(f=>{const c=calc(f.id,wk,end);return {f,...c,pend:c.groups.filter(g=>!allPaid(g)),arq:calc(f.id,"0000-00-00","9999-12-31").groups.filter(allPaid).reverse()}})
-    .sort((a,b)=>((b.pend.length>0)-(a.pend.length>0))||((b.n>0)-(a.n>0)));
+  const C=free.map(f=>{const c=calc(f.id,wk,end);return {f,...c,pend:c.groups.filter(g=>!allPaid(g)),arq:calc(f.id,"0000-00-00","9999-12-31").groups.filter(allPaid).reverse()}});
+  /* ordem fixa (a de cadastro): os cartões não mudam de lugar ao pagar ou lançar trabalhos */
   const act2=C.filter(c=>c.n);
   $("tot").textContent=brl(act2.reduce((a,c)=>a+c.tot,0));
   $("sP").textContent=act2.length;$("sJ").textContent=act2.reduce((a,c)=>a+c.n,0);
